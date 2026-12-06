@@ -281,6 +281,9 @@ export const getCommunityComments = async (req, res) => {
     }
 
     // Fetch comments and the current user's Community profile.
+    
+    const userId = req.user?.id;
+
     const [comments, profile] = await Promise.all([
       CommunityComment.find({
         postId,
@@ -291,10 +294,12 @@ export const getCommunityComments = async (req, res) => {
         .populate('authorId', 'username avatarColor avatarInitial bio')
         .lean(),
 
-      CommunityProfile.findOne({
-        userId: req.user.id,
-        isActive: true
-      }).select('_id').lean()
+      userId
+        ? CommunityProfile.findOne({
+            userId,
+            isActive: true
+          }).select('_id').lean()
+        : Promise.resolve(null)
     ]);
 
     // Fetch all votes by this user in one database query.

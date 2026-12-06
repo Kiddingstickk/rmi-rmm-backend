@@ -1,5 +1,6 @@
 ﻿import express from 'express';
 import auth from '../../shared/middleware/auth.js';
+import optionalAuth from '../../shared/middleware/optionalAuth.js';
 
 import {
   getMyCommunityProfile
@@ -38,9 +39,13 @@ router.get('/me', auth, getMyCommunityProfile);
 // Mention autocomplete
 router.get('/mentions/managers', auth, searchMentionManagers);
 router.get('/mentions/companies', auth, searchMentionCompanies);
-router.get('/posts', auth, getCommunityFeed);
+router.get('/posts', optionalAuth, getCommunityFeed);
 router.post('/posts', auth, createCommunityPost);
-router.get('/posts/:postId/comments', auth, getCommunityComments);
+router.get(
+  '/posts/:postId/comments',
+  optionalAuth,
+  getCommunityComments
+);
 router.post('/posts/:postId/comments', auth, createCommunityComment);
 router.patch('/comments/:commentId', auth, editCommunityComment);
 router.delete('/comments/:commentId', auth, deleteCommunityComment);

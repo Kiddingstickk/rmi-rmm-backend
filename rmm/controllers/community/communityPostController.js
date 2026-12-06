@@ -312,14 +312,18 @@ export const getCommunityFeed = async (req, res) => {
       ]);
     }
 
-    const [total, profile] = await Promise.all([
-      CommunityPost.countDocuments(filter),
+   const userId = req.user?.id;
 
-      CommunityProfile.findOne({
-        userId: req.user.id,
-        isActive: true
-      }).select('_id').lean()
-    ]);
+   const [total, profile] = await Promise.all([
+     CommunityPost.countDocuments(filter),
+
+     userId
+       ? CommunityProfile.findOne({
+           userId,
+           isActive: true
+         }).select('_id').lean()
+       : Promise.resolve(null)
+   ]);
 
     let userVotes = new Map();
 
