@@ -394,6 +394,93 @@ export const getCommunityFeed = async (req, res) => {
 };
 
 
+export const getCommunityPostById = async (req, res) => {
+  try {
+    const { postId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(postId)) {
+      return res.status(400).json({
+        message: 'Invalid post ID'
+      });
+    }
+
+    const post = await CommunityPost.findOne({
+      _id: postId,
+      isDeleted: false,
+      moderationStatus: 'visible'
+    })
+      .populate({
+        path: 'authorId',
+        select: 'username avatarColor avatarInitial bio',
+        match: { isActive: true }
+      })
+      .lean();
+
+    if (!post) {
+      return res.status(404).json({
+        message: 'Post not found'
+      });
+    }
+
+    const userId = req.user?.id;
+
+    const profile = userId
+      ? await CommunityProfile.findOne({
+          userId,
+          isActive: true
+        }).select('_id').lean()
+      : null;
+
+    let userVote = null;
+
+    if (profile) {
+      const vote = await CommunityVote.findOne({
+        voterId: profile._id,
+        targetType: 'post',
+        targetId: post._id
+      }).select('value').lean();
+
+      userVote = vote?.value ?? null;
+    }
+
+    const upvotesCount = post.upvotesCount || 0;
+    const downvotesCount = post.downvotesCount || 0;
+
+    return res.status(200).json({
+      post: {
+        id: post._id,
+        content: post.content,
+        mentions: post.mentions || [],
+        tags: post.tags || [],
+
+        author: post.authorId
+          ? {
+              username: post.authorId.username,
+              avatarColor: post.authorId.avatarColor,
+              avatarInitial: post.authorId.avatarInitial,
+              bio: post.authorId.bio
+            }
+          : null,
+
+        upvotesCount,
+        downvotesCount,
+        score: upvotesCount - downvotesCount,
+        commentsCount: post.commentsCount || 0,
+        userVote,
+        createdAt: post.createdAt,
+        updatedAt: post.updatedAt
+      }
+    });
+
+  } catch (error) {
+    console.error('Community post retrieval failed', error);
+
+    return res.status(500).json({
+      message: 'Unable to retrieve community post'
+    });
+  }
+};
+
 
 export const editCommunityPost = async (req, res) => {
   try {

@@ -14,6 +14,7 @@ import {
 import {
   createCommunityPost,
   getCommunityFeed,
+  getCommunityPostById,
   editCommunityPost,
   deleteCommunityPost
 } from '../controllers/community/communityPostController.js';
@@ -46,6 +47,7 @@ router.get(
   optionalAuth,
   getCommunityComments
 );
+router.get('/posts/:postId', optionalAuth, getCommunityPostById);
 router.post('/posts/:postId/comments', auth, createCommunityComment);
 router.patch('/comments/:commentId', auth, editCommunityComment);
 router.delete('/comments/:commentId', auth, deleteCommunityComment);
