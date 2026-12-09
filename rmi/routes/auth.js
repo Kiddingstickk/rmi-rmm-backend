@@ -8,6 +8,7 @@ import Interviewer from '../models/interviewer.js';
 import auth from '../../shared/middleware/auth.js';
 import sendEmail from '../../utils/sendEmail.js';
 import verifyToken from '../../shared/middleware/auth.js';
+import { ensureCommunityProfile } from '../../services/communityProfileService.js';
 const router = express.Router();
 
 // ==================== REGISTER WITH OTP ====================
@@ -54,6 +55,9 @@ router.post('/register', async (req, res) => {
     });
 
     await newUser.save();
+    void ensureCommunityProfile(newUser._id).catch((error) => {
+      console.error('Community profile creation failed:', error);
+    });
     const subject = 'Registration Successful';
     const text = 'Your account has been successfully verified. You can now log in.';
     //await sendEmail(newPendingUser.email, subject, text);
