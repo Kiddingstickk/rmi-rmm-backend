@@ -351,6 +351,12 @@ export const getCommunityComments = async (req, res) => {
               bio: comment.authorId.bio
             },
 
+        isOwner: Boolean(
+          profile &&
+          comment.authorId &&
+          comment.authorId._id.toString() === profile._id.toString()
+        ),
+
         upvotesCount,
         downvotesCount,
         score: upvotesCount - downvotesCount,
