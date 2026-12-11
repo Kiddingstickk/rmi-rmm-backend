@@ -394,6 +394,7 @@ export const getCommunityFeed = async (req, res) => {
 };
 
 
+
 export const getCommunityPostById = async (req, res) => {
   try {
     const { postId } = req.params;
@@ -428,23 +429,42 @@ export const getCommunityPostById = async (req, res) => {
       ? await CommunityProfile.findOne({
           userId,
           isActive: true
-        }).select('_id').lean()
+        })
+          .select('_id')
+          .lean()
       : null;
 
-    let userVote = null;
+    // Check whether the logged-in user's community profile
+    // is the author of this post.
+    const isOwner = Boolean(
+      profile?._id &&
+      post.authorId?._id &&
+      String(profile._id) === String(post.authorId._id)
+    );
 
-    if (profile) {
-      const vote = await CommunityVote.findOne({
-        voterId: profile._id,
-        targetType: 'post',
-        targetId: post._id
-      }).select('value').lean();
+    const vote = profile
+      ? await CommunityVote.findOne({
+          postId: post._id,
+          profileId: profile._id
+        }).lean()
+      : null;
 
-      userVote = vote?.value ?? null;
-    }
+    const upvotesCount = await CommunityVote.countDocuments({
+      postId: post._id,
+      value: 1
+    });
 
-    const upvotesCount = post.upvotesCount || 0;
-    const downvotesCount = post.downvotesCount || 0;
+    const downvotesCount = await CommunityVote.countDocuments({
+      postId: post._id,
+      value: -1
+    });
+
+    const commentsCount = await mongoose.model('CommunityComment').countDocuments({
+      postId: post._id,
+      isDeleted: false
+    });
+
+    const score = upvotesCount - downvotesCount;
 
     return res.status(200).json({
       post: {
@@ -455,6 +475,7 @@ export const getCommunityPostById = async (req, res) => {
 
         author: post.authorId
           ? {
+              id: post.authorId._id,
               username: post.authorId.username,
               avatarColor: post.authorId.avatarColor,
               avatarInitial: post.authorId.avatarInitial,
@@ -462,24 +483,27 @@ export const getCommunityPostById = async (req, res) => {
             }
           : null,
 
+        isOwner,
+
         upvotesCount,
         downvotesCount,
-        score: upvotesCount - downvotesCount,
-        commentsCount: post.commentsCount || 0,
-        userVote,
+        score,
+        commentsCount,
+        userVote: vote ? vote.value : null,
         createdAt: post.createdAt,
         updatedAt: post.updatedAt
       }
     });
 
   } catch (error) {
-    console.error('Community post retrieval failed', error);
+    console.error('Get community post error:', error);
 
     return res.status(500).json({
-      message: 'Unable to retrieve community post'
+      message: 'Server error while fetching post'
     });
   }
 };
+
 
 
 export const editCommunityPost = async (req, res) => {
